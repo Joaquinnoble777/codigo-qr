@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestión de Invitados - QR</title>
+<style>
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #f4f6f8;
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background-color: #007bff;
+    color: white;
+    padding: 1rem;
+    text-align: center;
+    font-size: 1.5rem;
+  }
+  main {
+    padding: 2rem;
+    max-width: 800px;
+    margin: auto;
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  input[type="text"], input[type="email"] {
+    flex: 1;
+    padding: 0.5rem;
+    font-size: 1rem;
+  }
+  button {
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+    cursor: pointer;
+    background-color: #28a745;
+    color: white;
+    border: none;
+    border-radius: 5px;
+  }
+  button:disabled {
+    background-color: gray;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  th, td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+  }
+  th {
+    background-color: #007bff;
+    color: white;
+  }
+  td button {
+    background-color: #ffc107;
+  }
+  .qr {
+    width: 80px;
+    height: 80px;
+  }
+</style>
+</head>
+<body>
+
+<header>Gestión de Invitados con QR</header>
+
+<main>
+  <form id="guestForm">
+    <input type="text" id="name" placeholder="Nombre del invitado" required>
+    <input type="email" id="email" placeholder="Correo electrónico" required>
+    <button type="submit">Agregar Invitado</button>
+  </form>
+
+  <table id="guestTable">
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Correo</th>
+        <th>QR</th>
+        <th>Estado</th>
+        <th>Acción</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Invitados generados aquí -->
+    </tbody>
+  </table>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+<script>
+  const guestForm = document.getElementById('guestForm');
+  const guestTable = document.getElementById('guestTable').querySelector('tbody');
+
+  let guests = [];
+
+  function generateQRCode(text, element) {
+    QRCode.toDataURL(text, { width: 80, margin: 1 }, function (err, url) {
+      if (err) console.error(err)
+      element.src = url;
+    });
+  }
+
+  guestForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('name').value;
+    const email = document.getElementById('email').value;
+    const qrCodeValue = email + '-' + Date.now(); // QR único simple
+
+    const guest = {
+      name,
+      email,
+      qrCodeValue,
+      used: false
+    };
+    guests.push(guest);
+    renderTable();
+    guestForm.reset();
+  });
+
+  function renderTable() {
+    guestTable.innerHTML = '';
+    guests.forEach((guest, index) => {
+      const row = document.createElement('tr');
+
+      row.innerHTML = `
+        <td>${guest.name}</td>
+        <td>${guest.email}</td>
+        <td><img class="qr" id="qr-${index}"></td>
+        <td>${guest.used ? 'Usado' : 'Pendiente'}</td>
+        <td><button onclick="validateQR(${index})" ${guest.used ? 'disabled' : ''}>Validar</button></td>
+      `;
+
+      guestTable.appendChild(row);
+      const qrImg = document.getElementById(`qr-${index}`);
+      generateQRCode(guest.qrCodeValue, qrImg);
+    });
+  }
+
+  function validateQR(index) {
+    if (!guests[index].used) {
+      guests[index].used = true;
+      alert(`Acceso permitido a ${guests[index].name}`);
+      renderTable();
+    } else {
+      alert('QR ya utilizado');
+    }
+  }
+</script>
+
+</body>
+</html>
